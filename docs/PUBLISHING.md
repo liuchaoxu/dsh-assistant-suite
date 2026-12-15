@@ -1,8 +1,8 @@
 # 维护者指南 / Maintainer guide
 
-发布包：`@liucxu/dsh-helper`。版本：`0.2.1`。Node.js `>=18`，无 npm 运行时依赖。发布命令由拥有 npm 包权限的维护者执行。
+发布包：`@liucxu/dsh-helper`。版本：`0.3.0`。Node.js `>=18`，无 npm 运行时依赖。发布命令由拥有 npm 包权限的维护者执行。
 
-Package: `@liucxu/dsh-helper`; version: `0.2.1`. Requires Node.js `>=18`, with no npm runtime dependencies. Publishing requires an npm account authorized for the package.
+Package: `@liucxu/dsh-helper`; version: `0.3.0`. Requires Node.js `>=18`, with no npm runtime dependencies. Publishing requires an npm account authorized for the package.
 
 ## 开发 / Development
 
@@ -29,9 +29,9 @@ npm run release:prepare
 This rebuilds the client, runs package/host/client/regression checks, audits the npm file list, and creates:
 
 ```text
-release/liucxu-dsh-helper-0.2.1.tgz
-release/liucxu-dsh-helper-0.2.1.tgz.sha256
-release/liucxu-dsh-helper-0.2.1.manifest.json
+release/liucxu-dsh-helper-0.3.0.tgz
+release/liucxu-dsh-helper-0.3.0.tgz.sha256
+release/liucxu-dsh-helper-0.3.0.manifest.json
 ```
 
 manifest 包含名称、版本、文件列表、压缩前后大小、npm integrity 和 SHA-256。`release/` 不进入 npm 包；也不提交到仓库。每次修改源码、文档或版本后重新生成，不要发布旧归档。
@@ -53,7 +53,7 @@ A first-release 404 does not guarantee name availability. Confirm ownership and 
 ## 3. 发布已验证的归档 / Publish the verified archive
 
 ```sh
-npm publish ./release/liucxu-dsh-helper-0.2.1.tgz --access public --registry=https://registry.npmjs.org/
+npm publish ./release/liucxu-dsh-helper-0.3.0.tgz --access public --registry=https://registry.npmjs.org/
 ```
 
 归档发布复用已经验证的文件。直接从源码执行 `npm publish` 也受 `prepublishOnly` 测试和 `prepack` 构建检查保护；发布归档前必须先运行 `release:prepare`，不要依赖归档发布再次运行源码检查。
@@ -63,7 +63,7 @@ Publish the exact archive produced above. Source publishing runs `prepublishOnly
 ## 4. 发布后确认 / Confirm after publishing
 
 ```sh
-npm view @liucxu/dsh-helper@0.2.1 name version dist.integrity --registry=https://registry.npmjs.org/
+npm view @liucxu/dsh-helper@0.3.0 name version dist.integrity --registry=https://registry.npmjs.org/
 ```
 
 将远端 `dist.integrity` 与本地 manifest 的 `integrity` 对比。确认 [npm 包页面](https://www.npmjs.com/package/@liucxu/dsh-helper) 的 README、图标和链接显示正确，并在支持的 DSH profile 中安装、启用、重载，检查用量入口和通知。自动测试不替代真实宿主安装检查；兼容版本见 `package.json`。

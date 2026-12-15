@@ -25,7 +25,7 @@ dsh plugin --profile <profile> add @liucxu/dsh-helper
 
 Open **Usage** in a conversation header; visit **Settings → DSH Helper** to test notifications and choose visible sections. Requires DSH `>=0.2.1-rc.2` and Node.js `>=18`. Running `npm install` alone does not enable a DSH plugin.
 
-**Version: `0.2.1`.** For migration from earlier plugins, see [Install or upgrade](#install-or-upgrade).
+**Version: `0.3.0`.** For migration from earlier plugins, see [Install or upgrade](#install-or-upgrade).
 
 [Features](#features) · [Providers](#provider-usage) · [Token costs](#token-usage-and-cost) · [Troubleshooting](#troubleshooting) · [Publishing guide](docs/PUBLISHING.md)
 
@@ -61,7 +61,7 @@ Install and enable **`@liucxu/dsh-helper`**, reload the UI, open **Usage**, then
 
 | Component | Requirement |
 | --- | --- |
-| DeepSeek Harness | `>=0.2.1-rc.2`; the manifest declares compatibility with `0.2.1-rc.2` and `0.2.1-rc.5` |
+| DeepSeek Harness | `>=0.2.1-rc.2`; the manifest declares compatibility with `0.2.1-rc.2`, `0.2.1-rc.5`, and `0.3.0-rc.2` |
 | Node.js | `>=18` |
 | Interface | DSH desktop application or Web interface |
 | Notifications | A browser or desktop environment with Notification API support and permission |
@@ -98,13 +98,13 @@ Click **Usage** in the conversation header. By default, the query follows the cu
 | Command Code | Plan, five-hour and seven-day windows, credit balance, spend, request count, balance history |
 | DeepSeek API | Account balance by currency |
 | Signed-in DeepSeek account | Wallet balance through the host account service; no API key required |
-| OpenCode Go | Per-model quota windows, as returned by its endpoint |
+| OpenCode Go | Rolling 5-hour, weekly, and monthly percentage windows from `/inference/go/v1/usage` |
 | OpenRouter | Key usage, limit, remaining amount, and account credit pool when available |
 | Moonshot / Kimi | Available, cash, and voucher balances |
 | SiliconFlow | Total, charged, and granted balances |
 | New API and other OpenAI-compatible routes with `baseURL` | `/api/user/self` quota balance, usage, total, and account or request details when provided |
 
-Usage belongs to the provider account, so different models using the same credential may share a balance or quota. The New API adapter converts the `quota` and `used_quota` fields returned by `/api/user/self`; a `baseURL` such as `https://host/prefix/v1` supports deployments behind a reverse-proxy path. Other OpenAI-compatible services work only when they implement the same endpoint and fields. The OpenCode Go adapter also depends on endpoint conventions and may not work with every compatible service. OpenCode Zen pay-as-you-go routes do not have a supported usage adapter.
+Usage belongs to the provider account, so different models using the same credential may share a balance or quota. The New API adapter converts the `quota` and `used_quota` fields returned by `/api/user/self`; a `baseURL` such as `https://host/prefix/v1` supports deployments behind a reverse-proxy path. Other OpenAI-compatible services work only when they implement the same endpoint and fields. The OpenCode Go adapter reads the official `usage.rolling`, `usage.weekly`, and `usage.monthly` percentages and reset times, while still accepting the older `fiveHour`/`weekly` fields and `/zen/go/v1/usage` path; the key's workspace must have an active Go subscription. OpenCode Zen pay-as-you-go routes expose no balance or quota endpoint and are not the same product as OpenCode Go.
 
 ## Token usage and cost
 
@@ -130,7 +130,7 @@ A service outside the built-in adapters can describe its usage endpoint with a t
 #### Steps
 
 1. Store the provider's API key in **Settings → Models**; the template uses that route's credential reference, shown in the settings page.
-2. Expand the provider under **Custom usage templates** and click **Set template**. Start from a preset (Command Code, One API / New API, OpenRouter, Moonshot / Kimi, SiliconFlow, DeepSeek official, or the generic blank template), or click **Initialize from the built-in adapter** to turn the endpoint and fields this plugin already uses into an editable template.
+2. Expand the provider under **Custom usage templates** and click **Set template**. Start from a preset (Command Code, One API / New API, OpenRouter, Moonshot / Kimi, SiliconFlow, DeepSeek official, OpenCode Go, or the generic blank template), or click **Initialize from the built-in adapter** to turn the endpoint and fields this plugin already uses into an editable template.
 3. Edit the JSON. The editor previews the resolved request URL live (the key is masked as `***`) and checks JSON validity, same-origin rules, the method, and placeholders. You can also paste a cc-switch `{ request, extractor }` object literal (including a `function` extractor and a `.replace(...)`-built URL); it is converted on paste.
 4. Click **Test template**: the draft is sent for real. Success lists the fields the panel would show; failure shows the host's own error (HTTP status, origin rule, extraction failure). Testing never saves.
 5. Click **Save template**, then refresh the usage panel. Removing a template falls back to the built-in adapter.
@@ -164,7 +164,7 @@ Placeholders:
 | `remaining` / `used` / `total` | Remaining, used, total; numbers or numeric strings. A missing side is derived from the other. |
 | `unit` | Currency symbol, default `USD`; `¥`, `CNY`, and similar are accepted. |
 | `planName` / `account` / `totalCount` | Plan, account, request count (optional). |
-| `windows` | `[{ label, used, limit, resetsAt }]`, rendered as quota meters. |
+| `windows` | `[{ label, used, limit, resetsAt, unit }]`, rendered as quota meters; `unit` may be omitted (US dollars) or set to `%`. |
 | `isValid` | `false` with no figures reports the key as rejected. |
 | A bare number | Treated as `remaining`. |
 

@@ -25,7 +25,7 @@ dsh plugin --profile <profile> add @liucxu/dsh-helper
 
 打开会话头部的 **用量** 查看余额，在 **设置 → DSH 助手** 测试通知并选择显示内容。要求 DSH `>=0.2.1-rc.2`、Node.js `>=18`。单独执行 `npm install` 不会在 DSH 中启用插件。
 
-**版本：`0.2.1`。** 从旧插件迁移请参阅[安装与升级](#安装与升级)。
+**版本：`0.3.0`。** 从旧插件迁移请参阅[安装与升级](#安装与升级)。
 
 [功能介绍](#功能) · [供应商支持](#查看供应商用量) · [Token 费用](#token-用量与费用) · [常见问题](#常见问题) · [发布指南](docs/PUBLISHING.md)
 
@@ -62,7 +62,7 @@ dsh plugin --profile <profile> add @liucxu/dsh-helper
 
 | 项目 | 要求 |
 | --- | --- |
-| DeepSeek Harness | `>=0.2.1-rc.2`；清单声明兼容 `0.2.1-rc.2`、`0.2.1-rc.5` |
+| DeepSeek Harness | `>=0.2.1-rc.2`；清单声明兼容 `0.2.1-rc.2`、`0.2.1-rc.5`、`0.3.0-rc.2` |
 | Node.js | `>=18` |
 | 界面 | DSH 桌面应用或 Web 界面 |
 | 系统通知 | 浏览器或桌面环境支持 Notification API，并允许通知 |
@@ -113,13 +113,13 @@ dsh plugin --profile <profile> add link:/absolute/path/to/dsh-helper
 | Command Code | 套餐、5 小时 / 7 天额度、信用余额、已花费、请求数、余额消耗趋势 |
 | DeepSeek API | 按币种的账户余额 |
 | DeepSeek 登录账户 | 通过宿主账户服务读取钱包余额，无需 API Key |
-| OpenCode Go | 按模型的额度窗口；依据接口返回字段显示 |
+| OpenCode Go | 5 小时滚动、每周、每月额度百分比窗口（`/inference/go/v1/usage`） |
 | OpenRouter | Key 已用、额度、剩余，以及可获得的账户额度池 |
 | Moonshot / Kimi | 可用余额、现金余额、代金券 |
 | SiliconFlow | 总余额、充值余额、赠送余额 |
 | New API 路由及其他带 `baseURL` 的 OpenAI 兼容路由 | 查询 `/api/user/self`，显示额度余额、已用、总额，以及接口提供的账户名和请求数 |
 
-用量属于供应商账户，多个模型使用同一个凭据时可能共享余额或额度。New API 适配按其 `/api/user/self` 响应中的 `quota` 和 `used_quota` 字段换算余额；如部署在反向代理子路径下，配置的 `baseURL` 可使用 `https://host/prefix/v1` 形式。其他 OpenAI 兼容服务仅在实现相同接口和字段时可查询。OpenCode Go 适配同样依赖接口约定，无法保证所有兼容服务均可查询。OpenCode Zen 按量计费路由没有对应适配，不应与 OpenCode Go 混淆。
+用量属于供应商账户，多个模型使用同一个凭据时可能共享余额或额度。New API 适配按其 `/api/user/self` 响应中的 `quota` 和 `used_quota` 字段换算余额；如部署在反向代理子路径下，配置的 `baseURL` 可使用 `https://host/prefix/v1` 形式。其他 OpenAI 兼容服务仅在实现相同接口和字段时可查询。OpenCode Go 读取官方用量接口返回的 `usage.rolling`、`usage.weekly`、`usage.monthly` 百分比和重置时间，同时兼容旧版 `fiveHour`/`weekly` 字段与 `/zen/go/v1/usage` 路径；该接口要求密钥所属工作区已开通 Go。OpenCode Zen 按量计费路由没有余额或额度接口，不应与 OpenCode Go 混淆。
 
 ### 自定义用量模板
 
@@ -131,7 +131,7 @@ dsh plugin --profile <profile> add link:/absolute/path/to/dsh-helper
 #### 配置步骤
 
 1. 先在 **设置 → 模型** 里填好该供应商的 API Key；模板用的是该路由的凭据引用，设置页会显示它的名字。
-2. 在 **第三方用量模板** 里展开对应供应商，点 **设置模板**。可以从「从预设开始」里选 Command Code、One API / New API、OpenRouter、Moonshot / Kimi、SiliconFlow、DeepSeek 官方或通用空模板；也可以点 **用内置适配初始化**，把插件当前使用的接口和字段直接生成成模板，再按实际返回修改。
+2. 在 **第三方用量模板** 里展开对应供应商，点 **设置模板**。可以从「从预设开始」里选 Command Code、One API / New API、OpenRouter、Moonshot / Kimi、SiliconFlow、DeepSeek 官方、OpenCode Go 或通用空模板；也可以点 **用内置适配初始化**，把插件当前使用的接口和字段直接生成成模板，再按实际返回修改。
 3. 编辑 JSON。编辑器会实时显示 **请求预览**（解析后的 URL，密钥显示为 `***`），并检查 JSON、同源、方法和占位符。也可以直接粘贴 cc-switch 的 `{ request, extractor }` 写法（含 `function` 和 `.replace(...)` 拼接的 URL），粘贴时会自动转换。
 4. 点 **测试模板**：用当前草稿真实请求一次，成功时列出将要显示的字段，失败时给出宿主原始报错（HTTP 状态、同源限制、提取失败等）。测试不会保存。
 5. 点 **保存模板**，回到用量面板刷新即可看到结果；移除模板会退回内置适配。
@@ -165,7 +165,7 @@ dsh plugin --profile <profile> add link:/absolute/path/to/dsh-helper
 | `remaining` / `used` / `total` | 剩余、已用、总额；数字或数值字符串。缺一侧会按另一侧推算。 |
 | `unit` | 币种符号，默认 `USD`；也接受 `¥`、`CNY` 等。 |
 | `planName` / `account` / `totalCount` | 套餐名、账户名、请求数（可选）。 |
-| `windows` | `[{ label, used, limit, resetsAt }]`，渲染为额度窗口进度条。 |
+| `windows` | `[{ label, used, limit, resetsAt, unit }]`，渲染为额度窗口进度条；`unit` 可省略（默认美元）或写 `%`。 |
 | `isValid` | 为 `false` 且没有数字时，面板直接提示密钥无效。 |
 | 纯数字 | 视为 `remaining`。 |
 

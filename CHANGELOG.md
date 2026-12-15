@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15
+
+- Support DSH 0.3 WebServer admission: declare `auth: 'required'` on every host route and skip the removed `connection.requestRejection` fence when the host passes an admitted Peer, restoring usage, ledger, and reminder routes on DSH 0.2.2+.
+- Read the DSH 0.3 model catalog from `modelController.catalog()` (with older `sessionController.modelCatalog()` and LLM registry fallbacks), restoring the manual query-target picker.
+- Resolve provider `defaultBaseURL` values from the provider directory, so routes that omit an explicit `baseURL` still reach their usage API.
+- Update OpenCode Go support to the documented `/inference/go/v1/usage` endpoint and `usage.rolling` / `weekly` / `monthly` percentage meters, while keeping the legacy path and field spellings working. Render percentage windows in the panel, header, ticker, and custom templates; add an OpenCode Go template preset.
+- Keep template window meters' optional `unit` (`%` or currency) through host normalization.
+
 ## 0.2.1 — 2026-11-11
 
 - Install DSH Helper as `@liucxu/dsh-helper`. The plugin retains existing browser preferences, balance history, and token ledger data. Disable earlier standalone plugins before enabling this package.

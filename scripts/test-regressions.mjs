@@ -32,7 +32,7 @@ function context(file, activate = applyLedger) {
     admission(value) { admission = value },
     emit(session, event) { for (const listener of listeners) listener(session, event) },
     dispose() { cleanups.splice(0).reverse().forEach(fn => fn()) },
-    async call(path, method = 'GET', payload, raw) {
+    async call(path, method = 'GET', payload, raw, peer) {
       const route = routes.find(route => route.path === path.split('?')[0])
       assert.ok(route, path)
       const req = new EventEmitter()
@@ -45,7 +45,7 @@ function context(file, activate = applyLedger) {
       res.statusCode = 200
       res.writeHead = (status) => { res.statusCode = status }
       res.end = (body) => { res.body = body }
-      await route.handler(req, res)
+      await route.handler(req, res, peer)
       return { status: res.statusCode, body: res.body ? JSON.parse(res.body) : null }
     },
   }
@@ -58,10 +58,15 @@ const date = (offset) => {
 const key = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`
 try {
   const gate = context(join(dir, 'admission.json'), apply)
+  for (const route of gate.routes) assert.equal(route.auth, 'required', `${route.path} must rely on WebServer admission`)
   for (const admission of [undefined, {}, { requestRejection() { throw Error('offline') } }]) {
     gate.admission(admission)
     for (const route of gate.routes) assert.equal((await gate.call(route.path)).status, 503, route.path)
   }
+  // DSH 0.2.2+ WebServer admits the request and passes the live Peer; the
+  // removed requestRejection fence must not reject that request again.
+  gate.admission(undefined)
+  assert.equal((await gate.call('/model-usage/models', 'GET', undefined, undefined, { id: 'test-peer' })).status, 200)
   for (const status of [401,403]) {
     gate.admission({ requestRejection: () => status })
     for (const route of gate.routes) assert.equal((await gate.call(route.path)).status, status)

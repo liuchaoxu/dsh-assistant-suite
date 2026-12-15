@@ -188,7 +188,7 @@ assert.match(source, /DEEPSEEK_REFERENCE_PRICE/)
 assert.match(source, /function priceEntry/)
 assert.match(source, /function pickBalanceInfos/)
 assert.match(source, /data\.mode === "deepseek"\) card = React\.createElement\(DeepSeekCard/)
-for (const preset of ['commandcode', 'newapi', 'openrouter', 'moonshot', 'siliconflow', 'deepseek', 'generic']) {
+for (const preset of ['commandcode', 'newapi', 'openrouter', 'moonshot', 'siliconflow', 'deepseek', 'opencode-go', 'generic']) {
   assert.match(source, new RegExp(`preset\\.${preset}`))
 }
 
@@ -217,5 +217,19 @@ assert.equal(plugin.__test.ledgerScope('alpha','week',{},noon).start,'2026-11-04
 assert.equal(plugin.__test.ledgerScope('alpha','month',{},noon).start,'2026-10-12')
 const price=plugin.__test.priceEntry({'alpha/model':{input:1,output:2,cacheRead:3,cacheWrite:4}},'alpha','model')
 assert.ok(Math.abs(plugin.__test.tokenCost({input:100,output:20,cacheRead:30,cacheWrite:40},price)-0.00039)<1e-12)
+
+// OpenCode Go: the built-in template follows the documented percentage
+// endpoint, and the compact surfaces render percentage meters without dollars.
+const openCodeTemplate = plugin.__test.builtinTemplate({ kind: 'opencode-go' })
+assert.equal(openCodeTemplate.request.url, '{{origin}}/inference/go/v1/usage')
+assert.match(openCodeTemplate.extractor, /usage\.rolling/)
+assert.match(openCodeTemplate.extractor, /unit: '%'/)
+assert.equal(plugin.__test.usageHeadline({ data: { windows: [{ label: '5 小时窗口', used: 30, limit: 100, unit: '%' }] } }), '30%')
+const tickerFields = plugin.__test.tickerFields('OpenCode Go', {
+  data: { windows: [{ label: '5 小时窗口', used: 30, limit: 100, unit: '%' }] },
+})
+assert.equal(tickerFields.value, '30%')
+assert.equal(tickerFields.labelText, '5 小时窗口')
+assert.match(source, /const percent = unit === "%"/)
 
 console.log('Client test passed: usage control and reminder settings mount together.')

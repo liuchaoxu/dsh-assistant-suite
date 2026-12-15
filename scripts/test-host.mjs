@@ -237,6 +237,85 @@ try {
   const ignored = await invokeBalance('custom-usage', { template: { request: { url: 'x' }, extractor: 42 } })
   assert.equal(ignored.ok, true)
 
+  // OpenCode Go: DSH's route declares no baseURL (models carry their own
+  // endpoints), and the documented usage endpoint returns percentage meters.
+  services.set('llm', { listConfigurableProviders: () => [{
+    provider: 'opencode-go',
+    displayName: 'OpenCode Go',
+    settingsNs: 'llm-pi-ai',
+    settingsPath: ['providers', 'opencode-go'],
+  }] })
+  services.set('settings', { describe: () => [{
+    ns: 'llm-pi-ai',
+    value: { providers: { 'opencode-go': { apiKeyEnv: 'OPENCODE_GO_API_KEY' } } },
+  }] })
+  services.set('credentials', { resolve: async (ref) => ({ value: 'oc_test_key', source: ref }) })
+  let openCodeUrl
+  let openCodeAuth
+  globalThis.fetch = async (url, options) => {
+    openCodeUrl = String(url)
+    openCodeAuth = options.headers.authorization
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        usage: {
+          rolling: { status: 'ok', percent: 30, resetsAt: '2026-11-21T15:00:00.000Z' },
+          weekly: { status: 'rate-limited', percent: 100, resetsAt: '2026-11-23T00:00:00.000Z' },
+          monthly: { status: 'ok', percent: 50, resetsAt: '2026-12-01T00:00:00.000Z' },
+        },
+      }),
+    }
+  }
+  const openCode = await invokeBalance('opencode-go')
+  assert.equal(openCodeUrl, 'https://opencode.ai/inference/go/v1/usage')
+  assert.equal(openCodeAuth, 'Bearer oc_test_key')
+  assert.equal(openCode.ok, true)
+  assert.equal(openCode.value.mode, 'opencode-go')
+  assert.deepEqual(openCode.value.data.windows.map(({ label, used, limit, unit }) => ({ label, used, limit, unit })), [
+    { label: '5 小时窗口', used: 30, limit: 100, unit: '%' },
+    { label: '7 天窗口', used: 100, limit: 100, unit: '%' },
+    { label: '月额度', used: 50, limit: 100, unit: '%' },
+  ])
+  assert.equal(openCode.value.data.windows[0].resetsAt, Date.parse('2026-11-21T15:00:00.000Z'))
+  assert.equal(openCode.value.data.windows[1].status, 'rate-limited')
+
+  // A route pinned to one of the current per-model OpenCode endpoints still
+  // resolves the account-scoped usage endpoint, not a model path.
+  services.set('settings', { describe: () => [{
+    ns: 'llm-pi-ai',
+    value: { providers: { 'opencode-go': {
+      apiKeyEnv: 'OPENCODE_GO_API_KEY',
+      baseURL: 'https://opencode.ai/inference/go/openai/v1',
+    } } },
+  }] })
+  const pinned = await invokeBalance('opencode-go')
+  assert.equal(pinned.ok, true)
+  assert.equal(openCodeUrl, 'https://opencode.ai/inference/go/v1/usage')
+
+  // The provider directory reports the effective endpoint and adapter.
+  const providers = await invokeRoute('/model-usage/providers')
+  const openCodeRow = providers.value.find((entry) => entry.provider === 'opencode-go')
+  assert.equal(openCodeRow.kind, 'opencode-go')
+  assert.equal(openCodeRow.baseUrl, 'https://opencode.ai/inference/go/openai/v1')
+
+  // DSH 0.3 moved the model catalog to modelController.catalog().
+  services.set('modelController', {
+    catalog: async () => ({
+      groups: [{
+        id: 'opencode-go',
+        name: 'OpenCode Go',
+        models: [{ id: 'deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash' }],
+      }],
+      default: { provider: 'opencode-go', model: 'deepseek-v4.1-flash' },
+    }),
+  })
+  const models = await invokeRoute('/model-usage/models')
+  assert.equal(models.ok, true)
+  assert.equal(models.value.groups[0].kind, 'opencode-go')
+  assert.equal(models.value.groups[0].models[0].id, 'deepseek-v4.1-flash')
+  assert.equal(models.value.default.provider, 'opencode-go')
+
   // Assistant-message usage folds into the local ledger; a repeated sequence
   // number is ignored, and a price table makes the cost column real.
   const emit = [...(listeners.get('session/event') ?? [])]

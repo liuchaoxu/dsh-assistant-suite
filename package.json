@@ -1,6 +1,6 @@
 {
   "name": "@liucxu/dsh-helper",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "DeepSeek Harness plugin for provider balances, token usage and cost estimates, plus desktop notifications for approvals, questions and completed turns.",
   "license": "MIT",
   "author": "liuchaoxu <ischaoxu@163.com>",
@@ -60,7 +60,8 @@
     "compatibility": {
       "dshReleases": {
         "0.2.1-rc.2": "compatible",
-        "0.2.1-rc.5": "compatible"
+        "0.2.1-rc.5": "compatible",
+        "0.3.0-rc.2": "compatible"
       }
     },
     "client": {
